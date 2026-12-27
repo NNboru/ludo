@@ -118,13 +118,11 @@ function calProbOfSix(){
         return sum;
     });
     let avg = progress.reduce((a, b) => a + b)/progress.length;
-    let prob = obj[chance].notSixCnt/8;
-    if (progress[chance] > avg){
-        prob += .98**((progress[chance]-avg)/2);
-    }
-    else prob += 1+(1-.98**((avg-progress[chance])/4))*16;
-    if(obj[chance].sixCnt==1) return prob/2;
-    return prob;
+    const gap = avg - progress[chance]; // Positive when behind.
+    // A large lead can reduce the base weight to zero, but never eat into the miss bonus.
+    const baseWeight = gap >= 0 ? 1 + .07 * gap : Math.max(0, 1 + .009 * gap);
+    const weight = baseWeight + obj[chance].notSixCnt/8;
+    return obj[chance].sixCnt == 1 ? weight/2 : weight;
 }
 
 let sides = document.querySelectorAll('#dice>div')
@@ -148,8 +146,9 @@ function roll(){
     dice.style.top=y+'px';
     dice.style.animationDuration=time;
     dice.style.animationName='ani-scale';
-    let ind = Math.min(5,rand(0,4+calProbOfSix()));
-    console.log(calProbOfSix(), Math.round(100*calProbOfSix()/(5+calProbOfSix()))+"%");
+    const sixWeight = calProbOfSix();
+    let ind = Math.min(5,rand(0,4+sixWeight));
+    console.log(sixWeight, Math.round(100*sixWeight/(5+sixWeight))+"%");
     if(cheat>0){
         ind=cheat;
         cheat=-1
